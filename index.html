@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GenOSIS | Aplikasi Manajemen OSIS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8;
+        }
+        .glassmorphism {
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .nav-link {
+            transition: all 0.3s ease;
+        }
+        .nav-link:hover, .nav-link.active {
+            color: #ffffff;
+            background-color: #1e40af;
+        }
+        .content-section {
+            display: none;
+        }
+        .content-section.active {
+            display: block;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .card-hover:hover {
+            transform: translateY(-5px) scale(1.02);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .modal-backdrop {
+            background-color: rgba(0,0,0,0.5);
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+
+    <!-- Login Modal -->
+    <div id="login-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-60 transition-opacity duration-300">
+        <div class="bg-white rounded-2xl shadow-2xl p-8 md:p-12 w-11/12 max-w-md mx-auto transform transition-all duration-300 scale-95 opacity-0" id="login-modal-content">
+            <h2 class="text-3xl font-bold text-center text-gray-800 mb-2">Selamat Datang!</h2>
+            <p class="text-center text-gray-500 mb-8">Silakan masuk untuk mengakses sistem.</p>
+            <div id="login-error" class="hidden bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-6" role="alert">
+                <strong class="font-bold">Login Gagal!</strong>
+                <span class="block sm:inline">Peran OSIS memerlukan ID khusus.</span>
+            </div>
+            <form id="login-form">
+                <div class="mb-6">
+                    <label for="nama-lengkap" class="block text-sm font-medium text-gray-700 mb-2">Nama Lengkap:</label>
+                    <input type="text" id="nama-lengkap" placeholder="Masukkan nama lengkap Anda" class="w-full px-4 py-3 bg-gray-100 border-2 border-gray-200 rounded-lg text-gray-700 focus:outline-none focus:border-blue-500 focus:bg-white transition" required>
+                </div>
+                <div class="mb-6">
+                    <label for="role" class="block text-sm font-medium text-gray-700 mb-2">Masuk sebagai:</label>
+                    <select id="role" class="w-full px-4 py-3 bg-gray-100 border-2 border-gray-200 rounded-lg text-gray-700 focus:outline-none focus:border-blue-500 focus:bg-white transition">
+                        <option value="siswa">Siswa</option>
+                        <option value="osis">Anggota OSIS</option>
+                        <option value="guru">Guru</option>
+                    </select>
+                </div>
+                <div id="osis-id-field" class="mb-6 hidden">
+                    <label for="osis-id" class="block text-sm font-medium text-gray-700 mb-2">ID Khusus OSIS:</label>
+                    <input type="password" id="osis-id" placeholder="Masukkan ID Rahasia OSIS" class="w-full px-4 py-3 bg-gray-100 border-2 border-gray-200 rounded-lg text-gray-700 focus:outline-none focus:border-blue-500 focus:bg-white transition">
+                </div>
+                <button type="submit" class="w-full bg-blue-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-300 transition-transform transform hover:scale-105">
+                    Login
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <div id="app-container" class="hidden">
+        <!-- Header -->
+        <header class="bg-blue-800 shadow-lg sticky top-0 z-40">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex items-center justify-between h-16">
+                    <div class="flex items-center">
+                        <i class="fas fa-sitemap text-white text-2xl mr-3"></i>
+                        <span class="text-white text-xl font-extrabold tracking-wider">GenOSIS</span>
+                    </div>
+                    <div class="flex items-center">
+                        <span id="user-role" class="text-white text-sm font-medium mr-4 hidden md:block"></span>
+                        <button id="logout-btn" class="bg-red-500 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-red-600 transition">
+                            <i class="fas fa-sign-out-alt mr-2"></i>Logout
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <div class="flex flex-col md:flex-row min-h-screen">
+            <!-- Sidebar Navigation -->
+            <nav class="bg-blue-700 text-blue-100 w-full md:w-64 p-4 md:p-6 space-y-2 md:sticky md:top-16 md:self-start">
+                <a href="#beranda" class="nav-link flex items-center px-4 py-3 rounded-lg font-semibold active">
+                    <i class="fas fa-home w-6 mr-3 text-center"></i> Beranda
+                </a>
+                <a href="#keanggotaan" class="nav-link flex items-center px-4 py-3 rounded-lg font-semibold">
+                    <i class="fas fa-users w-6 mr-3 text-center"></i> Keanggotaan
+                </a>
+                <a href="#agenda" class="nav-link flex items-center px-4 py-3 rounded-lg font-semibold">
+                    <i class="fas fa-calendar-alt w-6 mr-3 text-center"></i> Agenda Kegiatan
+                </a>
+                <a href="#keuangan" class="nav-link flex items-center px-4 py-3 rounded-lg font-semibold">
+                    <i class="fas fa-wallet w-6 mr-3 text-center"></i> Manajemen Keuangan
+                </a>
+                <a href="#proker" class="nav-link flex items-center px-4 py-3 rounded-lg font-semibold">
+                    <i class="fas fa-tasks w-6 mr-3 text-center"></i> Program Kerja
+                </a>
+                <a href="#aspirasi" class="nav-link flex items-center px-4 py-3 rounded-lg font-semibold">
+                    <i class="fas fa-bullhorn w-6 mr-3 text-center"></i> Aspirasi Siswa
+                </a>
+                <a href="#multimedia" class="nav-link flex items-center px-4 py-3 rounded-lg font-semibold">
+                    <i class="fas fa-photo-video w-6 mr-3 text-center"></i> Galeri Multimedia
+                </a>
+            </nav>
+
+            <!-- Page Content -->
+            <main class="flex-1 p-4 sm:p-6 lg:p-8">
+                
+                <!-- Beranda Section -->
+                <section id="beranda" class="content-section active">
+                    <div class="bg-white p-8 rounded-2xl shadow-lg">
+                        <h1 class="text-4xl font-bold text-gray-800 mb-4">Selamat Datang di GenOSIS</h1>
+                        <p class="text-gray-600 text-lg">Aplikasi terpadu untuk pengelolaan OSIS yang lebih terstruktur, efisien, dan transparan. Atur kegiatan, administrasi, dan komunikasi organisasi dengan mudah.</p>
+                        <div class="mt-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            <!-- Quick Access Cards -->
+                            <div class="bg-blue-50 border border-blue-200 p-6 rounded-xl">
+                                <i class="fas fa-calendar-check text-blue-500 text-3xl mb-3"></i>
+                                <h3 class="text-xl font-bold text-gray-800">Agenda Terdekat</h3>
+                                <p class="text-gray-600 mt-2">Lihat jadwal rapat, event, dan kegiatan OSIS yang akan datang.</p>
+                            </div>
+                            <div class="bg-green-50 border border-green-200 p-6 rounded-xl">
+                                <i class="fas fa-lightbulb text-green-500 text-3xl mb-3"></i>
+                                <h3 class="text-xl font-bold text-gray-800">Suarakan Aspirasi</h3>
+                                <p class="text-gray-600 mt-2">Sampaikan ide, saran, dan kritik untuk kemajuan OSIS.</p>
+                            </div>
+                            <div class="bg-yellow-50 border border-yellow-200 p-6 rounded-xl">
+                                <i class="fas fa-chart-line text-yellow-500 text-3xl mb-3"></i>
+                                <h3 class="text-xl font-bold text-gray-800">Laporan Keuangan</h3>
+                                <p class="text-gray-600 mt-2">Pantau transparansi kas OSIS secara real-time.</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Keanggotaan Section -->
+                <section id="keanggotaan" class="content-section">
+                    <div class="flex justify-between items-center mb-6">
+                        <h1 class="text-3xl font-bold text-gray-800">Struktur & Keanggotaan OSIS</h1>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="departemen-list">
+                        <!-- Department cards will be injected here by JS -->
+                    </div>
+                </section>
+
+                <!-- Agenda Section -->
+                <section id="agenda" class="content-section">
+                    <div class="flex justify-between items-center mb-6">
+                        <h1 class="text-3xl font-bold text-gray-800">Agenda & Kalender Kegiatan</h1>
+                        <button id="add-agenda-btn" class="is-osis-only bg-blue-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-blue-700 transition">
+                            <i class="fas fa-plus mr-2"></i>Tambah Agenda
+                        </button>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl shadow-lg">
+                        <div id="agenda-list" class="space-y-4">
+                            <!-- Agenda items will be injected here by JS -->
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Keuangan Section -->
+                <section id="keuangan" class="content-section">
+                     <div class="flex justify-between items-center mb-6">
+                        <h1 class="text-3xl font-bold text-gray-800">Manajemen Keuangan</h1>
+                        <button id="add-keuangan-btn" class="is-osis-only bg-blue-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-blue-700 transition">
+                            <i class="fas fa-plus mr-2"></i>Tambah Catatan
+                        </button>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl shadow-lg">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6 text-center">
+                            <div class="bg-green-100 p-4 rounded-lg">
+                                <h3 class="text-lg font-semibold text-green-800">Total Pemasukan</h3>
+                                <p id="total-pemasukan" class="text-2xl font-bold text-green-600">Rp 0</p>
+                            </div>
+                            <div class="bg-red-100 p-4 rounded-lg">
+                                <h3 class="text-lg font-semibold text-red-800">Total Pengeluaran</h3>
+                                <p id="total-pengeluaran" class="text-2xl font-bold text-red-600">Rp 0</p>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm text-left text-gray-500">
+                                <thead class="text-xs text-gray-700 uppercase bg-gray-50">
+                                    <tr>
+                                        <th scope="col" class="px-6 py-3">Tanggal</th>
+                                        <th scope="col" class="px-6 py-3">Keterangan</th>
+                                        <th scope="col" class="px-6 py-3">Jenis</th>
+                                        <th scope="col" class="px-6 py-3">Jumlah</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="keuangan-table">
+                                    <!-- Finance rows will be injected here by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Program Kerja Section -->
+                <section id="proker" class="content-section">
+                     <div class="flex justify-between items-center mb-6">
+                        <h1 class="text-3xl font-bold text-gray-800">Monitoring Program Kerja</h1>
+                        <button id="add-proker-btn" class="is-osis-only bg-blue-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-blue-700 transition">
+                            <i class="fas fa-plus mr-2"></i>Tambah Proker
+                        </button>
+                    </div>
+                    <div class="space-y-4" id="proker-list">
+                        <!-- Program kerja items will be injected by JS -->
+                    </div>
+                </section>
+
+                <!-- Aspirasi Section -->
+                <section id="aspirasi" class="content-section">
+                    <h1 class="text-3xl font-bold text-gray-800 mb-6">Aspirasi Siswa</h1>
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                        <!-- Kolom Aspirasi -->
+                        <div class="bg-white p-6 rounded-2xl shadow-lg">
+                            <h2 class="text-2xl font-bold text-gray-800 mb-4 flex items-center">
+                                <i class="fas fa-lightbulb text-yellow-500 mr-3"></i> Penyalur Aspirasi & Kritik
+                            </h2>
+                            <p class="text-gray-600 mb-4">Punya ide, saran, atau kritik untuk OSIS? Sampaikan di sini agar kami bisa menjadi lebih baik!</p>
+                            <form id="aspirasi-form">
+                                <textarea id="aspirasi-text" rows="4" class="w-full p-3 bg-gray-100 border-2 border-gray-200 rounded-lg focus:outline-none focus:border-blue-500 focus:bg-white transition" placeholder="Tuliskan aspirasi Anda..."></textarea>
+                                <button type="submit" class="mt-4 w-full bg-blue-600 text-white font-bold py-3 rounded-lg hover:bg-blue-700 transition-transform transform hover:scale-105">
+                                    Kirim Aspirasi
+                                </button>
+                            </form>
+                            <div class="mt-6 is-osis-only">
+                                <h3 class="font-bold mb-2">Aspirasi Masuk:</h3>
+                                <div id="aspirasi-list" class="space-y-2 max-h-48 overflow-y-auto p-2 bg-gray-50 rounded-lg">
+                                    <p class="text-gray-500 text-sm">Belum ada aspirasi yang masuk.</p>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Kolom Rekomendasi Lagu -->
+                        <div class="bg-white p-6 rounded-2xl shadow-lg">
+                            <h2 class="text-2xl font-bold text-gray-800 mb-4 flex items-center">
+                                <i class="fas fa-music text-purple-500 mr-3"></i> Rekomendasi Lagu Istirahat
+                            </h2>
+                            <p class="text-gray-600 mb-4">Rekomendasikan lagu favoritmu untuk diputar saat jam istirahat sekolah.</p>
+                            <form id="song-form">
+                                <input type="text" id="song-title" placeholder="Judul Lagu" class="w-full mb-3 p-3 bg-gray-100 border-2 border-gray-200 rounded-lg focus:outline-none focus:border-blue-500 focus:bg-white transition">
+                                <input type="text" id="song-artist" placeholder="Nama Penyanyi / Band" class="w-full p-3 bg-gray-100 border-2 border-gray-200 rounded-lg focus:outline-none focus:border-blue-500 focus:bg-white transition">
+                                <button type="submit" class="mt-4 w-full bg-purple-600 text-white font-bold py-3 rounded-lg hover:bg-purple-700 transition-transform transform hover:scale-105">
+                                    Rekomendasikan Lagu
+                                </button>
+                            </form>
+                             <div class="mt-6 is-osis-only">
+                                <h3 class="font-bold mb-2">Rekomendasi Masuk:</h3>
+                                <div id="song-list" class="space-y-2 max-h-48 overflow-y-auto p-2 bg-gray-50 rounded-lg">
+                                    <p class="text-gray-500 text-sm">Belum ada rekomendasi lagu.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                
+                <!-- Multimedia Section -->
+                <section id="multimedia" class="content-section">
+                    <div class="flex justify-between items-center mb-6">
+                        <h1 class="text-3xl font-bold text-gray-800">Galeri Multimedia</h1>
+                        <button id="upload-multimedia-btn" class="is-osis-only bg-green-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-green-700 transition">
+                            <i class="fas fa-cloud-upload-alt mr-2"></i>Upload via Google Drive
+                        </button>
+                    </div>
+                    <div id="gallery" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                        <!-- Gallery images will be injected here by JS -->
+                    </div>
+                </section>
+
+            </main>
+        </div>
+    </div>
+    
+    <!-- Department Member Modal -->
+    <div id="member-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black bg-opacity-60 transition-opacity duration-300">
+        <div class="bg-white rounded-2xl shadow-2xl p-8 w-11/12 max-w-2xl mx-auto transform transition-all duration-300 scale-95 opacity-0" id="member-modal-content">
+            <div class="flex justify-between items-center mb-6">
+                <h2 id="member-modal-title" class="text-2xl font-bold text-gray-800"></h2>
+                <button id="close-member-modal" class="text-gray-500 hover:text-gray-800 text-2xl">&times;</button>
+            </div>
+            <div id="member-modal-body" class="space-y-4">
+                <!-- Member details will be injected here -->
+            </div>
+        </div>
+    </div>
+
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    
+    // --- STATE MANAGEMENT ---
+    let currentUserRole = null;
+    const OSIS_SECRET_ID = 'OSISKEREN2025'; // ID Rahasia OSIS
+
+    // --- DOM ELEMENTS ---
+    const loginModal = document.getElementById('login-modal');
+    const loginModalContent = document.getElementById('login-modal-content');
+    const loginForm = document.getElementById('login-form');
+    const loginError = document.getElementById('login-error');
+    const roleSelect = document.getElementById('role');
+    const osisIdField = document.getElementById('osis-id-field');
+    const osisIdInput = document.getElementById('osis-id');
+    const appContainer = document.getElementById('app-container');
+    const userRoleDisplay = document.getElementById('user-role');
+    const logoutBtn = document.getElementById('logout-btn');
+    const navLinks = document.querySelectorAll('.nav-link');
+    const contentSections = document.querySelectorAll('.content-section');
+    const memberModal = document.getElementById('member-modal');
+    const memberModalContent = document.getElementById('member-modal-content');
+    const closeMemberModalBtn = document.getElementById('close-member-modal');
+
+    // --- MOCK DATA ---
+    const departemenData = [
+        { id: 1, title: 'Keimanan & Ketaqwaan Terhadap Tuhan YME', icon: 'fa-star-and-crescent' },
+        { id: 2, title: 'Budi Pekerti Luhur & Akhlak Mulia', icon: 'fa-hands-holding-child' },
+        { id: 3, title: 'Kepribadian Unggul, Wawasan Kebangsaan & Bela Negara', icon: 'fa-flag-usa' },
+        { id: 4, title: 'Prestasi Seni, Akademik, & Olahraga', icon: 'fa-trophy' },
+        { id: 5, title: 'Demokrasi, HAM, Politik, Lingkungan Hidup, Kepekaan, Toleransi Sosial', icon: 'fa-balance-scale' },
+        { id: 6, title: 'Kreativitas, Keterampilan & Kewirausahaan', icon: 'fa-lightbulb' },
+        { id: 7, title: 'Kualitas Jasmani, Kesehatan & Gizi', icon: 'fa-heartbeat' },
+        { id: 8, title: 'Sastra & Budaya', icon: 'fa-book-open' },
+        { id: 9, title: 'Teknologi, Informasi & Komunikasi', icon: 'fa-laptop-code' },
+        { id: 10, title: 'Komunikasi dalam Bahasa Asing', icon: 'fa-language' },
+        { id: 11, title: 'Hubungan Masyarakat', icon: 'fa-bullhorn' }
+    ];
+
+    const anggotaData = {
+        1: { members: ['Ahmad Fauzi', 'Siti Aisyah', 'Budi Santoso', 'Dewi Lestari'], schedule: 'Senin & Rabu, 15:00 - 16:30' },
+        2: { members: ['Rina Wijaya', 'Eko Prasetyo', 'Lia Amelia', 'Joko Susilo'], schedule: 'Selasa & Kamis, 15:00 - 16:30' },
+        3: { members: ['Putri Handayani', 'Agus Setiawan', 'Maya Sari', 'Doni Irawan'], schedule: 'Rabu & Jumat, 15:00 - 16:30' },
+        4: { members: ['Andi Pratama', 'Citra Kirana', 'Bayu Nugroho', 'Farah Diba'], schedule: 'Senin & Kamis, 15:00 - 16:30' },
+        5: { members: ['Gilang Ramadhan', 'Hana Pertiwi', 'Indra Gunawan', 'Kartika Chandra'], schedule: 'Selasa & Jumat, 15:00 - 16:30' },
+        6: { members: ['Laraswati', 'Muhammad Rizky', 'Nadia Utami', 'Oscar Maulana'], schedule: 'Rabu, 14:00 - 16:00 (Workshop)' },
+        7: { members: ['Qoriatul Hasanah', 'Rendi Saputra', 'Sinta Bella', 'Tegar Firmansyah'], schedule: 'Jumat (Pagi, Senam Bersama)' },
+        8: { members: ['Umar Zaki', 'Vina Panduwinata', 'Wahyu Hidayat', 'Yulia Rachmawati'], schedule: 'Kamis, 15:30 - 17:00' },
+        9: { members: ['Zainal Abidin', 'Annisa Fitri', 'Bambang Pamungkas', 'Cici Paramida'], schedule: 'Selasa (Lab Komputer)' },
+        10: { members: ['Dedi Mizwar', 'Evi Tamala', 'Fahri Hamzah', 'Gita Gutawa'], schedule: 'Rabu (English Club)' },
+        11: { members: ['Hedi Yunus', 'Iis Dahlia', 'Jamal Mirdad', 'Kristina'], schedule: 'Setiap event sekolah' }
+    };
+
+    let agendaItems = [
+        { date: '2025-09-15', title: 'Rapat Pleno Bulanan', description: 'Evaluasi proker bulan Agustus dan perencanaan September.'},
+        { date: '2025-09-20', title: 'Peringatan Hari Olahraga Nasional', description: 'Lomba-lomba antar kelas.'},
+        { date: '2025-10-05', title: 'Workshop Kewirausahaan', description: 'Mengundang pembicara dari UMKM lokal.'},
+    ];
+    
+    let keuanganData = [
+        { date: '2025-09-01', desc: 'Iuran Kas Anggota', type: 'Pemasukan', amount: 550000 },
+        { date: '2025-09-03', desc: 'Pembelian ATK Rapat', type: 'Pengeluaran', amount: 75000 },
+        { date: '2025-09-05', desc: 'Dana Sponsor Event', type: 'Pemasukan', amount: 1500000 },
+        { date: '2025-09-08', desc: 'Konsumsi Rapat Pleno', type: 'Pengeluaran', amount: 120000 },
+    ];
+    
+    let prokerData = [
+        { title: 'Lomba 17 Agustus', progress: 100, status: 'Selesai' },
+        { title: 'Class Meeting Semester Ganjil', progress: 75, status: 'Berlangsung' },
+        { title: 'Pentas Seni Akhir Tahun', progress: 20, status: 'Perencanaan' },
+        { title: 'Bakti Sosial Desa Binaan', progress: 0, status: 'Belum Dimulai' },
+    ];
+    
+    let aspirasiData = [];
+    let songData = [];
+
+    const galleryImages = [
+        'https://placehold.co/600x400/3498db/ffffff?text=Lomba+17an',
+        'https://placehold.co/600x400/2ecc71/ffffff?text=Bakti+Sosial',
+        'https://placehold.co/600x400/e74c3c/ffffff?text=Rapat+OSIS',
+        'https://placehold.co/600x400/9b59b6/ffffff?text=Pentas+Seni',
+        'https://placehold.co/600x400/f1c40f/ffffff?text=Class+Meeting',
+        'https://placehold.co/600x400/1abc9c/ffffff?text=Studi+Banding',
+        'https://placehold.co/600x400/e67e22/ffffff?text=Workshop',
+        'https://placehold.co/600x400/34495e/ffffff?text=Pelantikan',
+    ];
+
+    // --- INITIALIZATION ---
+    function init() {
+        showLoginModal();
+        setupEventListeners();
+        renderDepartemen();
+        renderAgenda();
+        renderKeuangan();
+        renderProker();
+        renderGallery();
+    }
+
+    // --- RENDER FUNCTIONS ---
+    function renderDepartemen() {
+        const list = document.getElementById('departemen-list');
+        list.innerHTML = departemenData.map(d => `
+            <div class="bg-white rounded-xl shadow-md p-6 cursor-pointer transform transition duration-300 card-hover" data-id="${d.id}">
+                <div class="flex items-center">
+                    <div class="bg-blue-100 text-blue-600 rounded-full h-12 w-12 flex items-center justify-center mr-4">
+                        <i class="fas ${d.icon} text-xl"></i>
+                    </div>
+                    <div>
+                        <p class="text-sm font-semibold text-gray-500">Departemen ${d.id}</p>
+                        <h3 class="text-md font-bold text-gray-800">${d.title}</h3>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+
+        // Add event listeners after rendering
+        document.querySelectorAll('#departemen-list > div').forEach(card => {
+            card.addEventListener('click', () => showMemberModal(card.dataset.id));
+        });
+    }
+    
+    function renderAgenda() {
+        const list = document.getElementById('agenda-list');
+        if (agendaItems.length === 0) {
+            list.innerHTML = '<p class="text-gray-500">Belum ada agenda kegiatan.</p>';
+            return;
+        }
+        list.innerHTML = agendaItems.sort((a,b) => new Date(a.date) - new Date(b.date)).map(item => `
+            <div class="border-l-4 border-blue-500 pl-4 py-3 bg-blue-50 rounded-r-lg">
+                <p class="font-bold text-lg text-gray-800">${item.title}</p>
+                <p class="text-sm text-gray-600">${item.description}</p>
+                <p class="text-xs font-semibold text-blue-700 mt-1">${new Date(item.date).toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
+            </div>
+        `).join('');
+    }
+
+    function renderKeuangan() {
+        const tableBody = document.getElementById('keuangan-table');
+        const totalPemasukanEl = document.getElementById('total-pemasukan');
+        const totalPengeluaranEl = document.getElementById('total-pengeluaran');
+
+        let totalPemasukan = 0;
+        let totalPengeluaran = 0;
+
+        tableBody.innerHTML = '';
+        keuanganData.forEach(item => {
+            if (item.type === 'Pemasukan') totalPemasukan += item.amount;
+            if (item.type === 'Pengeluaran') totalPengeluaran += item.amount;
+            
+            const isPemasukan = item.type === 'Pemasukan';
+            tableBody.innerHTML += `
+                <tr class="bg-white border-b">
+                    <td class="px-6 py-4">${new Date(item.date).toLocaleDateString('id-ID')}</td>
+                    <td class="px-6 py-4 font-medium text-gray-900">${item.desc}</td>
+                    <td class="px-6 py-4">
+                        <span class="px-2 py-1 font-semibold text-xs rounded-full ${isPemasukan ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}">
+                            ${item.type}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 font-bold ${isPemasukan ? 'text-green-600' : 'text-red-600'}">
+                        ${isPemasukan ? '+' : '-'} ${formatRupiah(item.amount)}
+                    </td>
+                </tr>
+            `;
+        });
+        
+        totalPemasukanEl.textContent = formatRupiah(totalPemasukan);
+        totalPengeluaranEl.textContent = formatRupiah(totalPengeluaran);
+    }
+    
+    function renderProker() {
+        const list = document.getElementById('proker-list');
+        list.innerHTML = prokerData.map(proker => `
+            <div class="bg-white p-5 rounded-lg shadow">
+                <div class="flex justify-between items-center mb-2">
+                    <h3 class="font-bold text-gray-800">${proker.title}</h3>
+                    <span class="text-sm font-semibold px-3 py-1 rounded-full ${getProkerStatusColor(proker.status)}">${proker.status}</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-2.5">
+                    <div class="bg-blue-600 h-2.5 rounded-full" style="width: ${proker.progress}%"></div>
+                </div>
+                <p class="text-right text-sm text-gray-500 mt-1">${proker.progress}% Selesai</p>
+            </div>
+        `).join('');
+    }
+
+    function renderAspirasi() {
+        const list = document.getElementById('aspirasi-list');
+        if (aspirasiData.length === 0) {
+            list.innerHTML = '<p class="text-gray-500 text-sm">Belum ada aspirasi yang masuk.</p>';
+        } else {
+            list.innerHTML = aspirasiData.map(item => `<div class="bg-white p-2 border rounded text-sm">${item}</div>`).join('');
+        }
+    }
+
+    function renderSongs() {
+        const list = document.getElementById('song-list');
+        if (songData.length === 0) {
+            list.innerHTML = '<p class="text-gray-500 text-sm">Belum ada rekomendasi lagu.</p>';
+        } else {
+            list.innerHTML = songData.map(song => `<div class="bg-white p-2 border rounded text-sm"><b>${song.title}</b> - ${song.artist}</div>`).join('');
+        }
+    }
+
+    function renderGallery() {
+        const gallery = document.getElementById('gallery');
+        gallery.innerHTML = galleryImages.map(url => `
+            <div class="overflow-hidden rounded-lg shadow-lg">
+                <img src="${url}" alt="Foto Kegiatan OSIS" class="w-full h-full object-cover transform hover:scale-110 transition-transform duration-300">
+            </div>
+        `).join('');
+    }
+
+    // --- UI & UX FUNCTIONS ---
+
+    function showLoginModal() {
+        loginModal.classList.remove('hidden');
+        loginModal.classList.add('flex');
+        setTimeout(() => {
+            loginModalContent.classList.remove('scale-95', 'opacity-0');
+        }, 50);
+    }
+
+    function hideLoginModal() {
+        loginModalContent.classList.add('scale-95', 'opacity-0');
+        setTimeout(() => {
+            loginModal.classList.add('hidden');
+            loginModal.classList.remove('flex');
+        }, 300);
+    }
+
+    function handleLogin(e) {
+        e.preventDefault();
+        const role = roleSelect.value;
+        const osisId = osisIdInput.value;
+        const userName = document.getElementById('nama-lengkap').value;
+
+        if (role === 'osis' && osisId !== OSIS_SECRET_ID) {
+            loginError.classList.remove('hidden');
+            return;
+        }
+        
+        loginError.classList.add('hidden');
+        currentUserRole = role;
+        
+        userRoleDisplay.textContent = `${userName} (${role.charAt(0).toUpperCase() + role.slice(1)})`;
+        
+        hideLoginModal();
+        appContainer.classList.remove('hidden');
+        
+        updateUIAccess();
+    }
+    
+    function handleLogout() {
+        currentUserRole = null;
+        appContainer.classList.add('hidden');
+        document.getElementById('nama-lengkap').value = '';
+        roleSelect.value = 'siswa';
+        osisIdInput.value = '';
+        osisIdField.classList.add('hidden');
+        showLoginModal();
+        navigateTo('beranda');
+    }
+
+    function updateUIAccess() {
+        const osisOnlyElements = document.querySelectorAll('.is-osis-only');
+        if (currentUserRole === 'osis') {
+            osisOnlyElements.forEach(el => el.classList.remove('hidden'));
+        } else {
+            osisOnlyElements.forEach(el => el.classList.add('hidden'));
+        }
+    }
+
+    function navigateTo(hash) {
+        const targetId = hash.substring(1);
+        
+        contentSections.forEach(section => {
+            if (section.id === targetId) {
+                section.classList.add('active');
+            } else {
+                section.classList.remove('active');
+            }
+        });
+
+        navLinks.forEach(link => {
+            if (link.getAttribute('href') === hash) {
+                link.classList.add('active');
+            } else {
+                link.classList.remove('active');
+            }
+        });
+        
+        window.scrollTo(0, 0);
+    }
+
+    function showMemberModal(id) {
+        const dept = departemenData.find(d => d.id == id);
+        const anggota = anggotaData[id];
+
+        document.getElementById('member-modal-title').innerText = `Anggota ${dept.title}`;
+        const body = document.getElementById('member-modal-body');
+        body.innerHTML = `
+            <h4 class="font-bold text-lg text-gray-700">Anggota Departemen:</h4>
+            <ul class="list-disc list-inside grid grid-cols-2 gap-2">
+                ${anggota.members.map(name => `<li class="text-gray-600">${name}</li>`).join('')}
+            </ul>
+            <h4 class="font-bold text-lg text-gray-700 mt-4">Jadwal Kerja:</h4>
+            <p class="text-gray-600 bg-blue-50 p-3 rounded-lg"><i class="far fa-clock mr-2"></i>${anggota.schedule}</p>
+        `;
+
+        memberModal.classList.remove('hidden');
+        memberModal.classList.add('flex');
+        setTimeout(() => {
+            memberModalContent.classList.remove('scale-95', 'opacity-0');
+        }, 50);
+    }
+
+    function hideMemberModal() {
+        memberModalContent.classList.add('scale-95', 'opacity-0');
+        setTimeout(() => {
+            memberModal.classList.add('hidden');
+            memberModal.classList.remove('flex');
+        }, 300);
+    }
+    
+    // --- HELPER FUNCTIONS ---
+    function formatRupiah(angka) {
+        return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(angka);
+    }
+
+    function getProkerStatusColor(status) {
+        switch(status) {
+            case 'Selesai': return 'bg-green-100 text-green-800';
+            case 'Berlangsung': return 'bg-yellow-100 text-yellow-800';
+            case 'Perencanaan': return 'bg-blue-100 text-blue-800';
+            case 'Belum Dimulai': return 'bg-gray-100 text-gray-800';
+            default: return 'bg-gray-100 text-gray-800';
+        }
+    }
+
+
+    // --- EVENT LISTENERS ---
+    function setupEventListeners() {
+        loginForm.addEventListener('submit', handleLogin);
+        logoutBtn.addEventListener('click', handleLogout);
+
+        roleSelect.addEventListener('change', (e) => {
+            if (e.target.value === 'osis') {
+                osisIdField.classList.remove('hidden');
+            } else {
+                osisIdField.classList.add('hidden');
+            }
+        });
+        
+        navLinks.forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                navigateTo(link.getAttribute('href'));
+            });
+        });
+
+        closeMemberModalBtn.addEventListener('click', hideMemberModal);
+        memberModal.addEventListener('click', (e) => {
+            if (e.target === memberModal) hideMemberModal();
+        });
+
+        // Aspirasi Form
+        document.getElementById('aspirasi-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const text = document.getElementById('aspirasi-text').value;
+            if (text.trim()) {
+                aspirasiData.push(text.trim());
+                renderAspirasi();
+                this.reset();
+                alert('Aspirasi Anda telah berhasil dikirim. Terima kasih!');
+            }
+        });
+        
+        // Song Form
+        document.getElementById('song-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const title = document.getElementById('song-title').value;
+            const artist = document.getElementById('song-artist').value;
+            if (title.trim() && artist.trim()) {
+                songData.push({ title: title.trim(), artist: artist.trim() });
+                renderSongs();
+                this.reset();
+                alert('Rekomendasi lagu berhasil dikirim. Terima kasih!');
+            }
+        });
+
+        // Multimedia Upload Button
+        document.getElementById('upload-multimedia-btn').addEventListener('click', () => {
+             window.open('https://drive.google.com', '_blank');
+        });
+    }
+
+    // --- START THE APP ---
+    init();
+});
+</script>
+</body>
+</html>
+
